@@ -17,13 +17,36 @@ function AK_CanBuildRailStation(tile, track, length)
 	return AIRail.BuildRailStation(tile, track, 1, length, AIStation.STATION_NEW);
 }
 
-function AK_TestRailCost(spot_a, spot_b, full)
+function AK_JumpTable(jumps)
+{
+	local table = {};
+	foreach (j in jumps) table[j[0]] <- j;
+	return table;
+}
+
+function AK_BuildJump(jump)
+{
+	if (jump[2] == MT_JUMP_TUNNEL) return AITunnel.BuildTunnel(AIVehicle.VT_RAIL, jump[0]);
+	local type = MT_PickBridge(AIMap.DistanceManhattan(jump[0], jump[1]) + 1);
+	return type != null && AIBridge.BuildBridge(AIVehicle.VT_RAIL, type, jump[0], jump[1]);
+}
+
+function AK_TestRailCost(spot_a, spot_b, full, jumps)
 {
 	local costs = AIAccounting();
 	local mode = AITestMode();
+	local starts = AK_JumpTable(jumps);
 	AIRail.BuildRailStation(spot_a.top, spot_a.track, 1, spot_a.length, AIStation.STATION_NEW);
 	AIRail.BuildRailStation(spot_b.top, spot_b.track, 1, spot_b.length, AIStation.STATION_NEW);
-	for (local i = 1; i < full.len() - 1; i++) AIRail.BuildRail(full[i - 1], full[i], full[i + 1]);
+	for (local i = 1; i < full.len() - 1; i++) {
+		local tile = full[i];
+		if (tile in starts) {
+			AK_BuildJump(starts[tile]);
+			i++;
+			continue;
+		}
+		AIRail.BuildRail(full[i - 1], tile, full[i + 1]);
+	}
 	return costs.GetCosts();
 }
 
@@ -169,11 +192,12 @@ function AllveiKonsern::BuildRailRoute(p)
 			AILog.Info("Fant ingen jernbanetrasé (" + this.rail_pf.expansions + " ruter undersøkt).");
 			break;
 		}
+		local jumps = this.rail_pf.last_jumps;
 		local full = [spot_a.end];
 		full.extend(path);
 		full.push(spot_b.end);
 
-		local cost = AK_TestRailCost(spot_a, spot_b, full) + AIRail.GetBuildCost(kit.railtype, AIRail.BT_DEPOT) +
+		local cost = AK_TestRailCost(spot_a, spot_b, full, jumps) + AIRail.GetBuildCost(kit.railtype, AIRail.BT_DEPOT) +
 				AIEngine.GetPrice(kit.loco) + AIEngine.GetPrice(kit.wagon) * length * 2;
 		if (!stations_built && this.SpendableMoney() < cost) {
 			AILog.Info("Jernbanen koster " + cost + ". Sparer først.");
@@ -190,12 +214,12 @@ function AllveiKonsern::BuildRailRoute(p)
 			stations_built = true;
 		}
 
-		local failed_at = this.BuildTrack(full);
-		if (failed_at < 0) return this.FinishRailRoute(p, kit, spot_a, spot_b, path, full);
+		local failed_at = this.BuildTrack(full, jumps);
+		if (failed_at < 0) return this.FinishRailRoute(p, kit, spot_a, spot_b, path, full, jumps);
 
 		local reason = AIError.GetLastErrorString();
 		local err = AIError.GetLastError();
-		this.RemoveTrack(full, failed_at);
+		this.RemoveTrack(full, jumps, failed_at);
 		if (err == AIError.ERR_NOT_ENOUGH_CASH) break;
 		AILog.Info("Sporet kunne ikke legges (" + reason + "). Finner ny trasé.");
 		this.rail_pf.Block(full[failed_at]);
@@ -207,19 +231,35 @@ function AllveiKonsern::BuildRailRoute(p)
 	return false;
 }
 
-function AllveiKonsern::BuildTrack(full)
+function AllveiKonsern::BuildTrack(full, jumps)
 {
+	local starts = AK_JumpTable(jumps);
 	for (local i = 1; i < full.len() - 1; i++) {
-		if (AIRail.BuildRail(full[i - 1], full[i], full[i + 1])) continue;
+		local tile = full[i];
+		if (tile in starts) {
+			if (!AK_BuildJump(starts[tile])) return i;
+			i++;
+			continue;
+		}
+		if (AIRail.BuildRail(full[i - 1], tile, full[i + 1])) continue;
 		if (AIError.GetLastError() == AIError.ERR_ALREADY_BUILT) continue;
 		return i;
 	}
 	return -1;
 }
 
-function AllveiKonsern::RemoveTrack(full, upto)
+function AllveiKonsern::RemoveTrack(full, jumps, upto)
 {
-	for (local i = 1; i < upto && i < full.len() - 1; i++) AIRail.RemoveRail(full[i - 1], full[i], full[i + 1]);
+	local starts = AK_JumpTable(jumps);
+	for (local i = 1; i < upto && i < full.len() - 1; i++) {
+		local tile = full[i];
+		if (tile in starts || AIBridge.IsBridgeTile(tile) || AITunnel.IsTunnelTile(tile)) {
+			AITile.DemolishTile(tile);
+			if (tile in starts) i++;
+			continue;
+		}
+		AIRail.RemoveRail(full[i - 1], tile, full[i + 1]);
+	}
 }
 
 function AllveiKonsern::BuildRailDepotNear(path)
@@ -228,8 +268,9 @@ function AllveiKonsern::BuildRailDepotNear(path)
 	local last = AK_Min(AK_RAIL_DEPOT_SEARCH, path.len() - 2);
 	for (local i = 1; i <= last; i++) {
 		local tile = path[i];
+		if (AIBridge.IsBridgeTile(tile) || AITunnel.IsTunnelTile(tile)) continue;
 		local dir = pf.DirBetween(path[i - 1], tile);
-		if (dir != pf.DirBetween(tile, path[i + 1])) continue;
+		if (dir < 0 || dir != pf.DirBetween(tile, path[i + 1])) continue;
 		if (AITile.GetSlope(tile) != AITile.SLOPE_FLAT || AIRoad.IsRoadTile(tile)) continue;
 		local sides = dir / 2 == 0 ? [2, 3] : [0, 1];
 		foreach (side in sides) {
@@ -243,12 +284,12 @@ function AllveiKonsern::BuildRailDepotNear(path)
 	return null;
 }
 
-function AllveiKonsern::FinishRailRoute(p, kit, spot_a, spot_b, path, full)
+function AllveiKonsern::FinishRailRoute(p, kit, spot_a, spot_b, path, full, jumps)
 {
 	local depot = this.BuildRailDepotNear(path);
 	if (depot == null) {
 		AILog.Warning("Fant ikke plass til lokstall. Linjen rives.");
-		this.RemoveTrack(full, full.len() - 1);
+		this.RemoveTrack(full, jumps, full.len() - 1);
 		AIRail.RemoveRailStationTileRectangle(spot_a.top, spot_a.far, false);
 		AIRail.RemoveRailStationTileRectangle(spot_b.top, spot_b.far, false);
 		return false;
@@ -257,7 +298,7 @@ function AllveiKonsern::FinishRailRoute(p, kit, spot_a, spot_b, path, full)
 			dist = p.dist, st_a = spot_a.end, st_b = spot_b.end, depot = depot[0],
 			railtype = kit.railtype, length = spot_a.length,
 			top_a = spot_a.top, far_a = spot_a.far, top_b = spot_b.top, far_b = spot_b.far,
-			path = path, depot_on = depot[1], depot_toward = depot[2] });
+			path = path, jumps = jumps, depot_on = depot[1], depot_toward = depot[2] });
 	this.NameStation(route.st_a, this.PlaceName(p.src, false), AK_MODE_RAIL);
 	this.NameStation(route.st_b, this.PlaceName(p.dst, false), AK_MODE_RAIL);
 	if (!this.BuildTrain(route)) AILog.Warning("Toget ble ikke kjøpt ennå. Prøver igjen ved neste gjennomgang.");
@@ -311,7 +352,7 @@ function AllveiKonsern::TearDownRail(route)
 	full.push(route.st_b);
 	AIRail.RemoveRail(route.depot, route.depot_on, route.depot_toward);
 	AITile.DemolishTile(route.depot);
-	this.RemoveTrack(full, full.len() - 1);
+	this.RemoveTrack(full, route.rawin("jumps") ? route.jumps : [], full.len() - 1);
 	AIRail.RemoveRailStationTileRectangle(route.top_a, route.far_a, false);
 	AIRail.RemoveRailStationTileRectangle(route.top_b, route.far_b, false);
 }

@@ -2,7 +2,7 @@
 
 This GameScript is the first playable vertical slice of the Modern Tycoon fork. It runs on the supported OpenTTD GameScript API and prototypes economic rules before they are promoted into deterministic native C++ systems.
 
-Version 3 provides:
+Version 4 provides:
 
 - 1% company-equity lots with deterministic fundamental pricing;
 - production-linked securities for individual industries;
@@ -10,7 +10,8 @@ Version 3 provides:
 - transaction fees, cost basis, realised/unrealised results, and dividends;
 - quarterly industry distributions tied to transported cargo;
 - **The Transport Ledger**, a structured newspaper (see below);
-- save/load support for listings, holdings, prices, portfolios, the news journal and the edition archive;
+- deterministic share pricing ([pricing.nut](pricing.nut)): a smoothed fair value, a growth premium, a mean-reverting market mood with bounded noise, and reactions to quarterly results, losses, financial trouble and raw-industry output; the Ledger reports results that beat or miss expectations and each quarter's winners and losers;
+- save/load support for listings, holdings, prices, pricing state, portfolios, the news journal and the edition archive;
 - merger portfolio transfer, inherited self-share settlement, pending-credit retry, and v1/v2-save migration.
 
 ## The Transport Ledger
@@ -23,7 +24,7 @@ Producers record facts once in a bounded journal: a stable template ID, typed pa
 - **Industry**: openings and closures.
 - **Transport**: the company that delivered the most cargo last quarter.
 
-The Story Book has a front page with the latest edition and an archive page with the last 12 leads. Pop-up news is limited to major events (takeovers, bankruptcies) and at most one edition notice per quarter; the old script showed a pop-up for every listing and payout. Editions are also written to the script log (`MT-LEDGER ...`) for headless review.
+Every edition gets its own Story Book page (the last 12 are kept), rendered from `lang/*.txt` with formatted headings, real currency and translations (English and Norwegian Bokmal). Stories about an industry or a company headquarters are map links. A front page shows the latest lead and the back issues. Pop-up news is limited to major events (takeovers, bankruptcies) and at most one edition notice per quarter; the old script showed a pop-up for every listing and payout. Editions are also written to the script log (`MT-LEDGER ...`) for headless review.
 
 ## Install for play testing
 
@@ -41,7 +42,7 @@ GameScript balance commands and `Save()` are separate engine callbacks, so this 
 
 ## Tests
 
-See [test/README.md](test/README.md). `test/market_test.sh all` runs the gate 1 merger and delisting fixtures, a ten-year newspaper run, schema 2 migration and the original soak.
+See [test/README.md](test/README.md). `test/market_test.sh all` runs the gate 1 merger and delisting fixtures, a ten-year newspaper run, schema 2 and 3 migration, the pricing and replay checks, and the original soak.
 
 ## Developer smoke test
 
