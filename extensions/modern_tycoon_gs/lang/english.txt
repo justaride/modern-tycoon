@@ -90,6 +90,8 @@ STR_LEDGER_ENTRY_7          :{BLACK}{STRING3}: {SILVER}{STRING7}
 # ---------------------------------------------------------------- stories
 STR_LEDGER_T_EXCHANGE_OPEN  :The Modern Tycoon Exchange opens with {COMMA} listed securit{P y ies}.
 STR_LEDGER_T_COMPANY_LISTED :{RAW_STRING} lists on the exchange at {CURRENCY_LONG} per 1% lot.
+STR_LEDGER_T_COMPANY_IPO_PLANNED:{RAW_STRING} is quoted on the exchange; its shares open for trading in {RAW_STRING}, after a track record.
+STR_LEDGER_T_COMPANY_IPO    :{RAW_STRING} opens for trading at {CURRENCY_LONG} per 1% lot (fair value {CURRENCY_LONG}).
 STR_LEDGER_T_INDUSTRY_LISTED:{RAW_STRING} receives an exchange listing tied to transported production.
 STR_LEDGER_T_DELISTED       :{RAW_STRING} is delisted; holders are paid the final quote of {CURRENCY_LONG} per lot.
 STR_LEDGER_T_DIVIDEND       :{RAW_STRING} declares a quarterly dividend of {CURRENCY_LONG} per 1% lot.
@@ -105,12 +107,20 @@ STR_LEDGER_T_INDUSTRY_OPEN  :A new {RAW_STRING} opens: {RAW_STRING}.
 STR_LEDGER_T_INDUSTRY_CLOSE :{RAW_STRING} closes its gates.
 STR_LEDGER_T_INDUSTRY_CLOSE_UNLISTED:An unlisted industry has closed.
 STR_LEDGER_T_CARGO_LEADER   :{RAW_STRING} delivered the most cargo last quarter: {COMMA} unit{P "" s}.
+STR_LEDGER_T_MARKET_QUARTER :Quarter in review: {RAW_STRING} gained most ({RAW_STRING}), {RAW_STRING} fell most ({RAW_STRING}). {COMMA} rose, {COMMA} fell.
+STR_LEDGER_T_RESULTS_BEAT   :{RAW_STRING} beats expectations: quarterly profit {CURRENCY_LONG} against {CURRENCY_LONG} expected.
+STR_LEDGER_T_RESULTS_MISS   :{RAW_STRING} misses expectations: quarterly profit {CURRENCY_LONG} against {CURRENCY_LONG} expected.
+STR_LEDGER_T_QUARTERLY_LOSS :{RAW_STRING} reports a quarterly loss of {CURRENCY_LONG}; the shares are marked down.
+STR_LEDGER_T_CLOSURE_WARNING:{RAW_STRING} warns it will close; its shares slump.
+STR_LEDGER_T_PRODUCTION_BOOM:{RAW_STRING} output jumps to {COMMA} unit{P "" s} (normally {COMMA}).
+STR_LEDGER_T_PRODUCTION_SLUMP:{RAW_STRING} output drops to {COMMA} unit{P "" s} (normally {COMMA}).
 STR_LEDGER_T_LEGACY         :{RAW_STRING}
 STR_LEDGER_T_UNKNOWN        :[{RAW_STRING}]
 
 STR_LEDGER_T_RIVAL_DESK     :Profile: {RAW_STRING}, {STRING}, runs {COMMA} vehicle{P "" s} and is valued at {CURRENCY_LONG}.
 STR_LEDGER_DESK_NORDLYS     :the Norwegian-flavoured airline
 STR_LEDGER_DESK_FJELLBANEN  :the mountain rail freight operator
+STR_LEDGER_DESK_ALLVEI      :the multimodal Norwegian transport group
 STR_LEDGER_DESK_RAIL        :a railway company
 STR_LEDGER_DESK_ROAD        :a road haulier
 STR_LEDGER_DESK_WATER       :a shipping line
@@ -136,9 +146,15 @@ STR_LEDGER_T_GROWTH_OLD     :{RAW_STRING} adds {COMMA} {RAW_STRING} ({COMMA} in 
 STR_LEDGER_NAMES_3          :{RAW_STRING}, {RAW_STRING} and {RAW_STRING}{RAW_STRING}
 STR_LEDGER_NAMES_MORE       :{RAW_STRING}, {RAW_STRING}, {RAW_STRING} and {COMMA} more
 STR_LEDGER_A_COMPANY_LISTED :{COMMA} companies list on the exchange: {STRING4}.
+STR_LEDGER_A_COMPANY_IPO_PLANNED:{COMMA} new companies are quoted ahead of trading: {STRING4}.
+STR_LEDGER_A_COMPANY_IPO    :{COMMA} companies open for trading: {STRING4}.
 STR_LEDGER_A_INDUSTRY_LISTED:{COMMA} industries receive exchange listings: {STRING4}.
 STR_LEDGER_A_INDUSTRY_OPEN  :{COMMA} new industries open, including {STRING4}.
 STR_LEDGER_A_RIVAL_GROWTH   :{COMMA} expansion reports: {STRING4} are growing their fleets.
+STR_LEDGER_A_RESULTS_BEAT   :{COMMA} companies beat expectations: {STRING4}.
+STR_LEDGER_A_RESULTS_MISS   :{COMMA} companies miss expectations: {STRING4}.
+STR_LEDGER_A_PRODUCTION_BOOM:{COMMA} industries report output jumps: {STRING4}.
+STR_LEDGER_A_PRODUCTION_SLUMP:{COMMA} industries report output drops: {STRING4}.
 STR_LEDGER_A_GENERIC        :{COMMA} reports: {STRING4}.
 STR_LEDGER_A_COUNT          :{COMMA} similar reports.
 STR_LEDGER_A_INDUSTRY_CLOSE_UNLISTED:{COMMA} unlisted industries have closed.

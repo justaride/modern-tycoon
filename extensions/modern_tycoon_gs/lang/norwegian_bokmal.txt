@@ -83,6 +83,8 @@ STR_LEDGER_ENTRY_6          :{BLACK}{STRING}: {SILVER}{STRING}
 STR_LEDGER_ENTRY_7          :{BLACK}{STRING}: {SILVER}{STRING}
 STR_LEDGER_T_EXCHANGE_OPEN  :Modern Tycoon-børsen åpner med {COMMA} børsnotert{P "" e} verdipapir{P "" er}.
 STR_LEDGER_T_COMPANY_LISTED :{STRING} børsnoteres til {CURRENCY_LONG} per 1 %-post.
+STR_LEDGER_T_COMPANY_IPO_PLANNED:{STRING} noteres med veiledende kurs; handelen åpner i {STRING} etter en prøveperiode.
+STR_LEDGER_T_COMPANY_IPO    :{STRING} åpner for handel til {CURRENCY_LONG} per 1 %-post (beregnet verdi {CURRENCY_LONG}).
 STR_LEDGER_T_INDUSTRY_LISTED:{STRING} børsnoteres med verdi knyttet til transportert produksjon.
 STR_LEDGER_T_DELISTED       :{STRING} tas av børs; eierne får sluttkursen på {CURRENCY_LONG} per post.
 STR_LEDGER_T_DIVIDEND       :{STRING} betaler kvartalsutbytte på {CURRENCY_LONG} per 1 %-post.
@@ -98,12 +100,20 @@ STR_LEDGER_T_INDUSTRY_OPEN  :Ny {STRING} åpner: {STRING}.
 STR_LEDGER_T_INDUSTRY_CLOSE :{STRING} stenger portene.
 STR_LEDGER_T_INDUSTRY_CLOSE_UNLISTED:En industri utenfor børsen er nedlagt.
 STR_LEDGER_T_CARGO_LEADER   :{STRING} leverte mest gods forrige kvartal: {COMMA} enhet{P "" er}.
+STR_LEDGER_T_MARKET_QUARTER :Kvartalet i korthet: {STRING} steg mest ({STRING}), {STRING} falt mest ({STRING}). {COMMA} opp, {COMMA} ned.
+STR_LEDGER_T_RESULTS_BEAT   :{STRING} slår forventningene: kvartalsresultat {CURRENCY_LONG} mot {CURRENCY_LONG} ventet.
+STR_LEDGER_T_RESULTS_MISS   :{STRING} skuffer markedet: kvartalsresultat {CURRENCY_LONG} mot {CURRENCY_LONG} ventet.
+STR_LEDGER_T_QUARTERLY_LOSS :{STRING} melder om et kvartalstap på {CURRENCY_LONG}; aksjen faller.
+STR_LEDGER_T_CLOSURE_WARNING:{STRING} varsler nedleggelse; kursen stuper.
+STR_LEDGER_T_PRODUCTION_BOOM:{STRING} øker produksjonen til {COMMA} enhet{P "" er} (normalt {COMMA}).
+STR_LEDGER_T_PRODUCTION_SLUMP:{STRING} faller i produksjon til {COMMA} enhet{P "" er} (normalt {COMMA}).
 STR_LEDGER_T_LEGACY         :{STRING}
 STR_LEDGER_T_UNKNOWN        :[{STRING}]
 
 STR_LEDGER_T_RIVAL_DESK     :Profil: {STRING}, {STRING}, har {COMMA} kjøretøy og er verdsatt til {CURRENCY_LONG}.
 STR_LEDGER_DESK_NORDLYS     :flyselskapet med norsk preg
 STR_LEDGER_DESK_FJELLBANEN  :godsbanen i fjellet
+STR_LEDGER_DESK_ALLVEI      :det multimodale norske transportkonsernet
 STR_LEDGER_DESK_RAIL        :et jernbaneselskap
 STR_LEDGER_DESK_ROAD        :et transportfirma på vei
 STR_LEDGER_DESK_WATER       :et rederi
@@ -126,9 +136,15 @@ STR_LEDGER_T_GROWTH_OLD     :{STRING} setter inn {COMMA} {STRING} til ({COMMA} i
 STR_LEDGER_NAMES_3          :{STRING}, {STRING} og {STRING}{STRING}
 STR_LEDGER_NAMES_MORE       :{STRING}, {STRING}, {STRING} og {COMMA} til
 STR_LEDGER_A_COMPANY_LISTED :{COMMA} selskaper børsnoteres: {STRING}.
+STR_LEDGER_A_COMPANY_IPO_PLANNED:{COMMA} nye selskaper noteres før handelsstart: {STRING}.
+STR_LEDGER_A_COMPANY_IPO    :{COMMA} selskaper åpner for handel: {STRING}.
 STR_LEDGER_A_INDUSTRY_LISTED:{COMMA} industrier børsnoteres: {STRING}.
 STR_LEDGER_A_INDUSTRY_OPEN  :{COMMA} nye industrier åpner, blant dem {STRING}.
 STR_LEDGER_A_RIVAL_GROWTH   :{COMMA} meldinger om vekst: {STRING} utvider flåten.
+STR_LEDGER_A_RESULTS_BEAT   :{COMMA} selskaper slår forventningene: {STRING}.
+STR_LEDGER_A_RESULTS_MISS   :{COMMA} selskaper skuffer markedet: {STRING}.
+STR_LEDGER_A_PRODUCTION_BOOM:{COMMA} industrier melder om produksjonshopp: {STRING}.
+STR_LEDGER_A_PRODUCTION_SLUMP:{COMMA} industrier melder om produksjonsfall: {STRING}.
 STR_LEDGER_A_GENERIC        :{COMMA} saker: {STRING}.
 STR_LEDGER_A_COUNT          :{COMMA} lignende saker.
 STR_LEDGER_A_INDUSTRY_CLOSE_UNLISTED:{COMMA} industrier utenfor børsen er nedlagt.

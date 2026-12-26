@@ -51,7 +51,8 @@ MT_VALUE_MILESTONES <- [1000000, 5000000, 10000000, 50000000, 100000000, 5000000
  */
 MT_RIVAL_DESKS <- [
     { prefix = "Nordlys Air", key = "nordlys",    desk = "the Norwegian-flavoured airline" },
-    { prefix = "Fjellbanen",  key = "fjellbanen", desk = "the mountain rail freight operator" }
+    { prefix = "Fjellbanen",  key = "fjellbanen", desk = "the mountain rail freight operator" },
+    { prefix = "Allvei",      key = "allvei",     desk = "the multimodal Norwegian transport group" }
 ];
 
 MT_DESK_ENGLISH <- {
@@ -65,7 +66,8 @@ MT_MONTH_NAMES <- ["January", "February", "March", "April", "May", "June",
 /* Routine reports fill sections but never lead an edition while there is other news. */
 MT_ROUTINE_TEMPLATES <- {
     market_movers = true, market_close = true, rival_profile = true, rival_desk = true, cargo_leader = true,
-    dividend = true, distribution = true, industry_listed = true, industry_close_unlisted = true
+    dividend = true, distribution = true, industry_listed = true, industry_close_unlisted = true,
+    market_quarter = true, production_boom = true, production_slump = true
 };
 
 /* Fleet types in a fixed order, with English words for the script log. */
@@ -160,6 +162,8 @@ function MT_ItemText(item)
     switch (item.template) {
         case "exchange_open":   return MT_T("STR_LEDGER_T_EXCHANGE_OPEN", [p[0]]);
         case "company_listed":  return MT_T("STR_LEDGER_T_COMPANY_LISTED", [p[0], p[1]]);
+        case "company_ipo_planned": return MT_T("STR_LEDGER_T_COMPANY_IPO_PLANNED", [p[0], p[1]]);
+        case "company_ipo":     return MT_T("STR_LEDGER_T_COMPANY_IPO", [p[0], p[1], p[2]]);
         case "industry_listed": return MT_T("STR_LEDGER_T_INDUSTRY_LISTED", [p[0]]);
         case "delisted":        return MT_T("STR_LEDGER_T_DELISTED", [p[0], p[1]]);
         case "dividend":        return MT_T("STR_LEDGER_T_DIVIDEND", [p[0], p[1]]);
@@ -182,6 +186,13 @@ function MT_ItemText(item)
         case "fleet_entry":     return MT_T("STR_LEDGER_T_ENTRY_" + p[1].toupper(), [p[0], p[2]]);
         case "fleet_growth":    return MT_T("STR_LEDGER_T_GROWTH_" + p[1].toupper(), [p[0], p[2], p[3]]);
         case "cargo_leader":    return MT_T("STR_LEDGER_T_CARGO_LEADER", [p[0], p[1]]);
+        case "market_quarter":  return MT_T("STR_LEDGER_T_MARKET_QUARTER", [p[0], MT_Percent(p[1]), p[2], MT_Percent(p[3]), p[4], p[5]]);
+        case "results_beat":    return MT_T("STR_LEDGER_T_RESULTS_BEAT", [p[0], p[1], p[2]]);
+        case "results_miss":    return MT_T("STR_LEDGER_T_RESULTS_MISS", [p[0], p[1], p[2]]);
+        case "quarterly_loss":  return MT_T("STR_LEDGER_T_QUARTERLY_LOSS", [p[0], p[1]]);
+        case "closure_warning": return MT_T("STR_LEDGER_T_CLOSURE_WARNING", [p[0]]);
+        case "production_boom": return MT_T("STR_LEDGER_T_PRODUCTION_BOOM", [p[0], p[1], p[2]]);
+        case "production_slump": return MT_T("STR_LEDGER_T_PRODUCTION_SLUMP", [p[0], p[1], p[2]]);
         case "legacy":          return MT_T("STR_LEDGER_T_LEGACY", [p[0]]);
         /* Schema 3 rival reports carried English words; they are only read back, never recorded. */
         case "rival_profile":   return MT_T("STR_LEDGER_T_PROFILE_OLD", [p[0], p[1], p[2], p[3]]);
@@ -205,10 +216,16 @@ function MT_AggregateText(template, p)
         : MT_T("STR_LEDGER_NAMES_3", [p[2], p[3], p[4], ""]);
     switch (template) {
         case "company_listed":  return MT_T("STR_LEDGER_A_COMPANY_LISTED", [p[0], names]);
+        case "company_ipo_planned": return MT_T("STR_LEDGER_A_COMPANY_IPO_PLANNED", [p[0], names]);
+        case "company_ipo":     return MT_T("STR_LEDGER_A_COMPANY_IPO", [p[0], names]);
         case "industry_listed": return MT_T("STR_LEDGER_A_INDUSTRY_LISTED", [p[0], names]);
         case "industry_open":   return MT_T("STR_LEDGER_A_INDUSTRY_OPEN", [p[0], names]);
         case "rival_growth":
         case "fleet_growth":    return MT_T("STR_LEDGER_A_RIVAL_GROWTH", [p[0], names]);
+        case "results_beat":    return MT_T("STR_LEDGER_A_RESULTS_BEAT", [p[0], names]);
+        case "results_miss":    return MT_T("STR_LEDGER_A_RESULTS_MISS", [p[0], names]);
+        case "production_boom": return MT_T("STR_LEDGER_A_PRODUCTION_BOOM", [p[0], names]);
+        case "production_slump": return MT_T("STR_LEDGER_A_PRODUCTION_SLUMP", [p[0], names]);
     }
     return MT_T("STR_LEDGER_A_GENERIC", [p[0], names]);
 }
@@ -224,6 +241,8 @@ function MT_PlainItem(item)
     switch (item.template) {
         case "exchange_open":   return "The Modern Tycoon Exchange opens with " + p[0] + " listed securities.";
         case "company_listed":  return p[0] + " lists on the exchange at " + MT_Money(p[1]) + " per 1% lot.";
+        case "company_ipo_planned": return p[0] + " is quoted on the exchange; its shares open for trading in " + p[1] + ", after a track record.";
+        case "company_ipo":     return p[0] + " opens for trading at " + MT_Money(p[1]) + " per 1% lot (fair value " + MT_Money(p[2]) + ").";
         case "industry_listed": return p[0] + " receives an exchange listing tied to transported production.";
         case "delisted":        return p[0] + " is delisted; holders are paid the final quote of " + MT_Money(p[1]) + " per lot.";
         case "dividend":        return p[0] + " declares a quarterly dividend of " + MT_Money(p[1]) + " per 1% lot.";
@@ -253,6 +272,15 @@ function MT_PlainItem(item)
         }
         case "fleet_growth":    return p[0] + " adds " + p[2] + " " + MT_FleetFor(p[1]).noun + " (" + p[3] + " in service).";
         case "cargo_leader":    return p[0] + " delivered the most cargo last quarter: " + p[1] + " units.";
+        case "market_quarter":
+            return "Quarter in review: " + p[0] + " gained most (" + MT_Percent(p[1]) + "), " + p[2] + " fell most (" +
+                MT_Percent(p[3]) + "). " + p[4] + " securities rose, " + p[5] + " fell.";
+        case "results_beat":    return p[0] + " beats expectations: quarterly profit " + MT_Money(p[1]) + " against " + MT_Money(p[2]) + " expected.";
+        case "results_miss":    return p[0] + " misses expectations: quarterly profit " + MT_Money(p[1]) + " against " + MT_Money(p[2]) + " expected.";
+        case "quarterly_loss":  return p[0] + " reports a quarterly loss of " + MT_Money(p[1]) + "; the shares are marked down.";
+        case "closure_warning": return p[0] + " warns it will close; its shares slump.";
+        case "production_boom": return p[0] + " output jumps to " + p[1] + " units (normally " + p[2] + ").";
+        case "production_slump": return p[0] + " output drops to " + p[1] + " units (normally " + p[2] + ").";
         case "legacy":          return p[0];
         case "rival_profile":   return "Profile: " + p[0] + ", " + p[1] + ", runs " + p[2] + " and is valued at " + MT_Money(p[3]) + ".";
         case "rival_entry":     return p[0] + " enters " + p[1] + " with " + p[2] + " " + p[3] + ".";
@@ -272,10 +300,16 @@ function MT_PlainAggregate(template, p)
     local named = p[2] + ", " + p[3] + (p[1] > 0 ? ", " + p[4] + " and " + p[1] + " more" : " and " + p[4]);
     switch (template) {
         case "company_listed":  return p[0] + " companies list on the exchange: " + named + ".";
+        case "company_ipo_planned": return p[0] + " new companies are quoted ahead of trading: " + named + ".";
+        case "company_ipo":     return p[0] + " companies open for trading: " + named + ".";
         case "industry_listed": return p[0] + " industries receive exchange listings: " + named + ".";
         case "industry_open":   return p[0] + " new industries open, including " + named + ".";
         case "rival_growth":
         case "fleet_growth":    return p[0] + " expansion reports: " + named + " are growing their fleets.";
+        case "results_beat":    return p[0] + " companies beat expectations: " + named + ".";
+        case "results_miss":    return p[0] + " companies miss expectations: " + named + ".";
+        case "production_boom": return p[0] + " industries report output jumps: " + named + ".";
+        case "production_slump": return p[0] + " industries report output drops: " + named + ".";
     }
     return p[0] + " reports: " + named + ".";
 }
