@@ -48,7 +48,7 @@ function ModernTycoon::Start()
 
 function ModernTycoon::Save()
 {
-    if (this.market == null) return { schema = 5 };
+    if (this.market == null) return { schema = 6 };
     local data = this.market.GetSaveData();
     if (this.fixture != null) data.fixture <- this.fixture.state;
     return data;

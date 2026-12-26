@@ -9,8 +9,7 @@
 #   delist   Gate 1: a bankrupt company closes; delisting payouts and released lots.
 #   news     A ten-year game with a route-building AI; checks the newspaper is
 #            useful and not spammy, then reloads the save.
-#   migrate  Saves from the schema 2 lab (pinned commit) and the schema 3 Ledger
-#            (pinned commit) load into the current script.
+#   migrate  Saves from schema 2, 3, 4, and 5 pinned commits load into the current script.
 #   pricing  Ten years with Nordlys Air and Fjellbanen Gods: quotes track
 #            fundamentals, rise and fall, stay bounded, and buy-and-hold can lose.
 #   replay   The same game run twice gives identical quotes (determinism).
@@ -34,6 +33,7 @@ FJELLBANEN_DIR="$ROOT/extensions/fjellbanen_gods"
 SCHEMA2_REF=926376b84  # Last commit with the schema 2 market lab (before The Transport Ledger).
 SCHEMA3_REF=7cf977433  # Schema 3: The Transport Ledger, before deterministic pricing.
 SCHEMA4_REF=6c3740cf4  # Schema 4: deterministic pricing, before listing periods and the market board.
+SCHEMA5_REF=666adff97  # Schema 5: listing periods and market board, before translated Ledger pages.
 BIN="${OPENTTD_BIN:-$ROOT/build/openttd}"
 TICKS_PER_MONTH=2250
 SCENARIO="${1:-all}"
@@ -94,12 +94,22 @@ run_game() {
 		|| { echo "FAIL: openttd exited with an error ($log)" >&2; tail -30 "$log" >&2; exit 1; }
 }
 
+# Script errors, language-file problems (strgen warnings) and GSText parameter mismatches.
+CLEAN_PATTERN='\[S\]|\[E\]|script died|Your script made an error|Error compiling|No data saved|[a-z_]+:[0-9]+: (warning|error|fatal)|to be consumed|Invalid parameter|Not enough parameters'
 check_clean() {
-	if grep -E "\[S\]|\[E\]|script died|Your script made an error|Error compiling|No data saved" "$1" >/dev/null; then
+	if grep -E "$CLEAN_PATTERN" "$1" >/dev/null; then
 		echo "FAIL: script error in $1:" >&2
-		grep -E -B3 -A10 "\[S\]|\[E\]|script died|Your script made an error|Error compiling|No data saved" "$1" | head -60 >&2
+		grep -E -B3 -A10 "$CLEAN_PATTERN" "$1" | head -60 >&2
 		exit 1
 	fi
+}
+
+# check_pages <log>: every archived edition has its own Story Book page.
+check_pages() {
+	local bad
+	bad=$(grep "MT-LEDGER STATS" "$1" | sed -E 's/.*archived=([0-9]+) pages=([0-9]+).*/\1 \2/' | awk '$1 != $2' | head -1)
+	[[ -z "$bad" ]] || { echo "FAIL: archived/pages mismatch ($bad) in $1" >&2; grep "MT-LEDGER STATS" "$1" >&2; exit 1; }
+	if grep "MT-LEDGER EDITION" "$1" | grep -q "page=missing"; then echo "FAIL: an edition has no page in $1" >&2; exit 1; fi
 }
 
 strip_log() { sed -E 's/^.*\[script:[0-9]+\] *(\[[0-9]+\] \[.\] )?//'; }
@@ -148,6 +158,7 @@ news() {
 	echo "== news: ten years"
 	run_game "$base" "$base/run1.log" $((TICKS_PER_MONTH * 12 * 10)) -g
 	check_clean "$base/run1.log"
+	check_pages "$base/run1.log"
 	local editions popups
 	editions=$(grep -c "MT-LEDGER EDITION" "$base/run1.log" || true)
 	popups=$(grep "MT-LEDGER STATS" "$base/run1.log" | tail -1 | sed -E 's/.*popups=([0-9]+).*/\1/')
@@ -158,6 +169,7 @@ news() {
 	grep "MT-LEDGER STATS" "$base/run1.log" | strip_log
 	[[ "$editions" -ge 30 ]] || { echo "FAIL: only $editions editions in ten years" >&2; exit 1; }
 	[[ "$popups" -le 60 ]] || { echo "FAIL: $popups news pop-ups in ten years is spammy" >&2; exit 1; }
+	grep -q "\[map\]" "$base/run1.log" || { echo "FAIL: no story with a map link in ten years" >&2; exit 1; }
 	if grep -q "Nordlys Air" "$base/profile/test.cfg"; then
 		grep -q "RIVAL WATCH" "$base/run1.log" || { echo "FAIL: no Rival Watch reports with a route-building AI" >&2; exit 1; }
 	fi
@@ -166,6 +178,7 @@ news() {
 	local archived; archived=$(grep "MT-LEDGER STATS" "$base/run1.log" | tail -1 | sed -E 's/.*archived=([0-9]+).*/\1/')
 	run_game "$base" "$base/run2.log" $((TICKS_PER_MONTH * 2)) -g "$base/profile/save/mt_test.sav"
 	check_clean "$base/run2.log"
+	check_pages "$base/run2.log"
 	grep -E "MT-LEDGER STATS start .*archived=$archived" "$base/run2.log" >/dev/null \
 		|| { echo "FAIL: archive not restored (expected archived=$archived)" >&2; grep "MT-LEDGER STATS" "$base/run2.log" >&2; exit 1; }
 	echo "PASS: news: $editions editions, $popups pop-ups in ten years; archive of $archived editions survived reload"
@@ -194,6 +207,7 @@ migrate() {
 	ln -s "$GS_DIR" "$base/profile/game/modern_tycoon_gs"
 	run_game "$base" "$base/run2.log" $((TICKS_PER_MONTH * 3)) -g "$base/profile/save/mt_test.sav"
 	check_clean "$base/run2.log"
+	check_pages "$base/run2.log"
 	grep -h "Loading Modern Tycoon save data from script version $version" "$base/run2.log" >/dev/null \
 		|| { echo "FAIL: save was not loaded as version $version" >&2; exit 1; }
 	local loaded; loaded=$(grep -h "saved instruments (schema $schema)" "$base/run2.log" | sed -E 's/.*loaded ([0-9]+) saved.*/\1/')
@@ -208,17 +222,18 @@ migrate() {
 	if [[ "$schema" == 2 ]]; then
 		local before; before=$(grep -h "MT-LEDGER MIGRATED" "$base/run2.log" | sed -E 's/.* ([0-9]+) securities listed.*/\1/')
 		[[ "$before" == "$loaded" ]] || { echo "FAIL: schema 2 save listed '$before' securities, loaded '$loaded'" >&2; exit 1; }
-		grep -E "MT-LEDGER STATS start .*archived=1 " "$base/run2.log" >/dev/null || { echo "FAIL: old headlines were not archived" >&2; exit 1; }
+		grep -E "MT-LEDGER STATS start .*archived=1 pages=1 " "$base/run2.log" >/dev/null || { echo "FAIL: old headlines were not archived on a page" >&2; exit 1; }
 	else
-		# A year of monthly editions was saved; a fresh Ledger would start with one.
-		local kept; kept=$(grep -h "MT-LEDGER STATS start" "$base/run2.log" | sed -E 's/.*editions=([0-9]+).*/\1/')
-		[[ -n "$kept" && "$kept" -ge 6 ]] || { echo "FAIL: Ledger editions not kept (start editions='$kept')" >&2; grep "MT-LEDGER STATS" "$base/run2.log" >&2; exit 1; }
+		local archived; archived=$(grep -h "MT-LEDGER UPGRADED" "$base/run2.log" | sed -E 's/.*editions=([0-9]+).*/\1/')
+		[[ -n "$archived" && "$archived" -ge 6 ]] || { echo "FAIL: Ledger editions not upgraded (archived='$archived')" >&2; grep "MT-LEDGER" "$base/run2.log" >&2; exit 1; }
+		grep -q "removed the schema 3 archive page" "$base/run2.log" || { echo "FAIL: old archive page was not removed" >&2; exit 1; }
+		grep -E "MT-LEDGER STATS start .*archived=$archived pages=$archived " "$base/run2.log" >/dev/null || { echo "FAIL: upgraded editions have no pages" >&2; grep "MT-LEDGER STATS" "$base/run2.log" >&2; exit 1; }
 	fi
-	if [[ "$schema" -ge 4 ]]; then
+	if [[ "$schema" -ge 4 && "$schema" -lt 5 ]]; then
 		# Listings from before schema 5 have no opening month and stay open for trading.
 		if grep -q "not open for trading yet" "$base/run2.log"; then echo "FAIL: an old listing was closed for trading" >&2; exit 1; fi
 	fi
-	echo "PASS: migrate: schema $schema save from $ref with $loaded instruments loaded; pricing state carried over; Ledger continues"
+	echo "PASS: migrate: schema $schema save from $ref with $loaded instruments loaded; pricing & Ledger upgraded to pages"
 }
 
 # rivals_profile <name>: a profile with Nordlys Air, Fjellbanen Gods and one idle test company.
@@ -240,6 +255,7 @@ pricing() {
 	echo "== pricing: ten years with Nordlys Air, Fjellbanen Gods and an idle company (map seed $seed)"
 	run_game "$base" "$base/run1.log" $((TICKS_PER_MONTH * 12 * 10)) -g -G "$seed"
 	check_clean "$base/run1.log"
+	check_pages "$base/run1.log"
 	python3 -I "$GS_DIR/test/price_report.py" "$base/run1.log" > "$base/report.txt" || { cat "$base/report.txt"; exit 1; }
 	cat "$base/report.txt"
 	echo "-- market reports in the Ledger:"
@@ -250,6 +266,7 @@ pricing() {
 	echo "== pricing: reload and play three more months"
 	run_game "$base" "$base/run2.log" $((TICKS_PER_MONTH * 3)) -g "$base/profile/save/mt_test.sav"
 	check_clean "$base/run2.log"
+	check_pages "$base/run2.log"
 	grep -E "MT-PRICING state restored for [1-9][0-9]* securities, started from fair value for 0" "$base/run2.log" >/dev/null \
 		|| { echo "FAIL: pricing state not restored from the save" >&2; grep "MT-PRICING" "$base/run2.log" >&2; exit 1; }
 	echo "PASS: pricing: quotes track fundamentals, rise and fall, stay bounded; state survived reload"
@@ -279,6 +296,7 @@ ipo() {
 	echo "== ipo: nine months with a six-month listing period"
 	run_game "$base" "$base/run1.log" $((TICKS_PER_MONTH * 9)) -g
 	check_clean "$base/run1.log"
+	check_pages "$base/run1.log"
 	grep -q "MT-IPO PASS" "$base/run1.log" || { echo "FAIL: no refused buy before the opening month" >&2; grep -E "self-test|MT-IPO" "$base/run1.log" >&2; exit 1; }
 	grep -q "self-test passed" "$base/run1.log" || { echo "FAIL: self-test did not pass with locked companies" >&2; exit 1; }
 	grep -q "shares open for trading in" "$base/run1.log" || { echo "FAIL: the Ledger did not report a planned listing" >&2; exit 1; }
@@ -292,6 +310,7 @@ ipo() {
 	echo "== ipo: reload and play two more months"
 	run_game "$base" "$base/run2.log" $((TICKS_PER_MONTH * 2)) -g "$base/profile/save/mt_test.sav"
 	check_clean "$base/run2.log"
+	check_pages "$base/run2.log"
 	if grep -q "opens for trading at" "$base/run2.log"; then echo "FAIL: an opening was announced twice after reload" >&2; exit 1; fi
 	echo "PASS: ipo: buys refused before the opening month, openings announced once ($waits)"
 }
@@ -312,11 +331,11 @@ soak() {
 case "$SCENARIO" in
 	merger|delist) fixture "$SCENARIO" ;;
 	news) news ;;
-	migrate) migrate "$SCHEMA2_REF" 2 2; migrate "$SCHEMA3_REF" 3 3; migrate "$SCHEMA4_REF" 4 4 ;;
+	migrate) migrate "$SCHEMA2_REF" 2 2; migrate "$SCHEMA3_REF" 3 3; migrate "$SCHEMA4_REF" 4 4; migrate "$SCHEMA5_REF" 5 5 ;;
 	pricing) pricing ;;
 	replay) replay ;;
 	ipo) ipo ;;
 	soak) soak ;;
-	all) fixture merger; fixture delist; news; migrate "$SCHEMA2_REF" 2 2; migrate "$SCHEMA3_REF" 3 3; migrate "$SCHEMA4_REF" 4 4; pricing; replay; ipo; soak ;;
+	all) fixture merger; fixture delist; news; migrate "$SCHEMA2_REF" 2 2; migrate "$SCHEMA3_REF" 3 3; migrate "$SCHEMA4_REF" 4 4; migrate "$SCHEMA5_REF" 5 5; pricing; replay; ipo; soak ;;
 	*) echo "unknown scenario: $SCENARIO" >&2; exit 2 ;;
 esac

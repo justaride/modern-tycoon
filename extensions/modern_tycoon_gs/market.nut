@@ -81,7 +81,7 @@ class ModernMarket {
     function GetSaveData()
     {
         return {
-            schema = 5,
+            schema = 6,
             price_seed = this.price_seed,
             instruments = this.instruments,
             portfolios = this.portfolios,
